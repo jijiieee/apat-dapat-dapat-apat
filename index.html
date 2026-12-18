@@ -56,14 +56,23 @@ input[type=text]:focus{border-color:var(--p4)}
 .status span{display:block;text-align:center;padding:9px;border-radius:99px;background:var(--p1);font-weight:800;cursor:pointer}
 .status input:checked+span{background:var(--p5);color:#fff}
 .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
-.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;display:block}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;display:block;cursor:pointer}
+#lb{position:fixed;inset:0;z-index:2500;background:rgba(255,245,249,.97);display:none}
+#lb.open{display:block}
+#lbs{position:absolute;inset:64px 0 56px;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+#lbs::-webkit-scrollbar{display:none}
+#lbs img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;border-radius:50%;background:var(--p5);color:#fff;font-size:28px;line-height:1;cursor:pointer;box-shadow:var(--sh)}
+#lbp{left:12px}#lbn{right:12px}
+#lbc{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-weight:800;color:var(--p5)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .close{position:absolute;top:12px;right:14px}
 
 /* pins */
 .pin{width:46px;height:46px;border-radius:50%;border:3px solid var(--p5);background:#fff;display:grid;place-items:center;box-shadow:var(--sh);position:relative;overflow:visible}
 .pin::after{content:"";position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);border:8px solid transparent;border-top-color:var(--p5);border-bottom:0}
-.pin img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.pin img{position:absolute;inset:0;width:100%;height:100%;max-width:none;border-radius:50%;object-fit:cover}
+.cnt{position:absolute;top:-7px;right:-7px;z-index:2;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--p5);color:#fff;border:2px solid #fff;font:800 11px/16px Nunito;text-align:center}
 .pin span{font-size:20px;color:var(--p5)}
 .pin.w{border:3px dashed var(--p4);background:var(--p1)}
 .pin.w::after{border-top-color:var(--p4)}
@@ -121,6 +130,7 @@ input[type=text]:focus{border-color:var(--p4)}
 </section>
 
 <section id="detail" class="sheet"></section>
+<div id="lb"><button class="btn close" id="lbx">Close</button><div id="lbs"></div><button class="nav" id="lbp" aria-label="Previous">‹</button><button class="nav" id="lbn" aria-label="Next">›</button><div id="lbc"></div></div>
 <div id="toast"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -192,8 +202,8 @@ function render(){
   const vis=cafes.filter(c=>c.status==='visited').sort((a,b)=>new Date(a.visited_at)-new Date(b.visited_at));
   if(vis.length>1)L.polyline(vis.map(c=>[c.lat,c.lng]),{color:'#ec5f9a',weight:4,dashArray:'2 10',lineCap:'round'}).addTo(layer);
   cafes.forEach(c=>{
-    const v=c.status==='visited',ph=photos.filter(p=>p.cafe_id===c.id).pop();
-    const html=`<div class="pin ${v?'v':'w'}">${v&&ph?`<img src="${esc(ph.url)}" alt="">`:`<span>${v?'♥':'☕'}</span>`}</div>`;
+    const v=c.status==='visited',cp=photos.filter(p=>p.cafe_id===c.id),ph=cp[cp.length-1];
+    const html=`<div class="pin ${v?'v':'w'}">${v&&ph?`<img src="${esc(ph.url)}" alt="">`:`<span>${v?'♥':'☕'}</span>`}${cp.length>1?`<b class="cnt">${cp.length}</b>`:''}</div>`;
     L.marker([c.lat,c.lng],{icon:L.divIcon({html,className:'',iconSize:[46,57],iconAnchor:[23,57]})}).on('click',()=>openDetail(c.id)).addTo(layer);
   });
   renderList();if(openId)renderDetail();
@@ -213,12 +223,25 @@ function renderDetail(){
   $('#detail').innerHTML=`<button class="btn close" data-a="close">Close</button>
     <h2>${esc(c.name)}</h2><p class="hint">${esc(c.address||'')}</p>
     <p class="hint">${v?'✓ We went here':'On our to-visit list'}</p>
-    ${v?`<div class="photos">${ps.map(p=>`<a href="${esc(p.url)}" target="_blank" rel="noopener"><img src="${esc(p.url)}" alt="" loading="lazy"></a>`).join('')}</div>${ps.length?'':'<p class="hint">No photos yet. Add the first one!</p>'}`:''}
+    ${v?`<div class="photos">${ps.slice().reverse().map((p,i)=>`<img src="${esc(p.url)}" data-ph="${i}" alt="" loading="lazy">`).join('')}</div>${ps.length?'':'<p class="hint">No photos yet. Add the first one!</p>'}`:''}
     <div class="actions">
       ${v?`<label class="btn main">Add photos<input type="file" id="pf" accept="image/*" multiple hidden></label>`:`<button class="btn main" data-a="went">We went here</button>`}
       <button class="btn danger" data-a="del">Delete</button></div>`;
 }
+function openLB(list,i){
+  $('#lbs').innerHTML=list.map(u=>`<img src="${esc(u)}" alt="">`).join('');
+  $('#lb').classList.add('open');$('#lbs').scrollLeft=i*$('#lbs').clientWidth;lbCount();
+  $('#lbp').style.display=$('#lbn').style.display=list.length>1?'':'none';
+}
+function lbCount(){const b=$('#lbs');$('#lbc').textContent=(Math.round(b.scrollLeft/b.clientWidth)+1)+' / '+b.children.length}
+$('#lbs').addEventListener('scroll',lbCount);
+$('#lbx').onclick=()=>$('#lb').classList.remove('open');
+$('#lbp').onclick=()=>$('#lbs').scrollBy({left:-$('#lbs').clientWidth,behavior:'smooth'});
+$('#lbn').onclick=()=>$('#lbs').scrollBy({left:$('#lbs').clientWidth,behavior:'smooth'});
+document.addEventListener('keydown',e=>{if(!$('#lb').classList.contains('open'))return;if(e.key==='Escape')$('#lbx').click();if(e.key==='ArrowLeft')$('#lbp').click();if(e.key==='ArrowRight')$('#lbn').click()});
 $('#detail').addEventListener('click',async e=>{
+  const ph=e.target.closest('[data-ph]');
+  if(ph){openLB(photos.filter(p=>p.cafe_id===openId).reverse().map(p=>p.url),+ph.dataset.ph);return}
   const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
   try{
     if(a==='close')closeDetail();
