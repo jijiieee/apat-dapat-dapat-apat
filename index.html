@@ -34,7 +34,7 @@ button,input{font:inherit;color:inherit}
 
 /* sheets */
 .sheet{position:fixed;z-index:1200;background:#fff;box-shadow:var(--sh);padding:18px;overflow:auto;transition:transform .35s cubic-bezier(.3,1.2,.5,1)}
-#add{top:0;left:0;right:0;max-width:520px;margin:0 auto;max-height:88vh;border-radius:0 0 28px 28px;padding-top:74px;transform:translateY(-110%)}
+#add{top:0;left:0;right:0;max-width:520px;margin:0 auto;max-height:62vh;border-radius:0 0 28px 28px;padding-top:74px;transform:translateY(-110%)}
 #add.open{transform:none}
 #detail{left:0;right:0;bottom:0;max-height:62vh;border-radius:28px 28px 0 0;transform:translateY(110%);padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 #detail.open{transform:none}
@@ -112,7 +112,7 @@ input[type=text]:focus{border-color:var(--p4)}
   <input type="text" id="name" placeholder="Cafe name">
   <div class="row"><input type="text" id="q" placeholder="Type the address, then Search"><button class="btn" id="go" type="button">Search</button></div>
   <div id="res"></div>
-  <p class="hint" id="pendHint">Pick a result, or just tap the map to place the pin.</p>
+  <p class="hint" id="pendHint">Tap the spot on the map, or search the address above.</p>
   <div class="status">
     <label><input type="radio" name="st" value="visit" checked><span>Want to visit</span></label>
     <label><input type="radio" name="st" value="visited"><span>We went here</span></label>
@@ -234,7 +234,7 @@ $('#detail').addEventListener('change',async e=>{
 
 /* add sheet */
 function openAdd(){closeDetail();$('#add').classList.add('open');$('#fab').classList.add('open')}
-function closeAdd(){$('#add').classList.remove('open');$('#fab').classList.remove('open')}
+function closeAdd(){$('#add').classList.remove('open');$('#fab').classList.remove('open');if(pend){map.removeLayer(pend.marker);pend=null;$('#pendHint').textContent='Tap the spot on the map, or search the address above.'}}
 $('#fab').onclick=()=>$('#add').classList.contains('open')?closeAdd():openAdd();
 document.querySelectorAll('.tabs .btn').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs .btn').forEach(x=>x.classList.toggle('on',x===b));renderList()});
 $('#list').onclick=e=>{const i=e.target.closest('.item');if(i)openDetail(i.dataset.id)};
@@ -261,9 +261,24 @@ $('#res').onclick=e=>{
   const x=found[+b.dataset.i];if(!$('#name').value.trim()&&x.name)$('#name').value=x.name;
   setPending(+x.lat,+x.lon,x.display_name);map.flyTo([x.lat,x.lon],17,{duration:.8});$('#res').innerHTML='';
 };
+async function placeFromClick(ll){
+  if(!$('#add').classList.contains('open'))openAdd();
+  setPending(ll.lat,ll.lng,'');
+  setTimeout(()=>{const h=$('#add').offsetHeight,y=map.latLngToContainerPoint(ll).y,t=h+(innerHeight-h)/2;if(y<h+40)map.panBy([0,y-t])},380);
+  $('#pendHint').textContent='📍 Pin placed. Looking up the address…';
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${ll.lat}&lon=${ll.lng}`);
+    const d=await r.json();
+    if(pend&&pend.lat===ll.lat&&pend.lng===ll.lng){
+      if(d.display_name){pend.address=d.display_name;$('#pendHint').textContent='📍 Pin placed: '+d.display_name}
+      else $('#pendHint').textContent='📍 Pin placed. Type the cafe name, then Add to map.';
+      if(!$('#name').value.trim()&&d.name&&d.category==='amenity')$('#name').value=d.name;
+    }
+  }catch{if(pend)$('#pendHint').textContent='📍 Pin placed. Type the cafe name, then Add to map.'}
+}
 map.on('click',e=>{
-  if($('#add').classList.contains('open'))setPending(e.latlng.lat,e.latlng.lng,'');
-  else{closeDetail()}
+  if($('#detail').classList.contains('open')&&!$('#add').classList.contains('open')){closeDetail();return}
+  placeFromClick(e.latlng);
 });
 $('#save').onclick=async()=>{
   const name=$('#name').value.trim();
@@ -272,9 +287,9 @@ $('#save').onclick=async()=>{
   const status=document.querySelector('[name=st]:checked').value;
   try{
     const c=await store.addCafe({name,address:pend.address||null,lat:pend.lat,lng:pend.lng,status,visited_at:status==='visited'?new Date().toISOString():null});
-    map.removeLayer(pend.marker);pend=null;$('#name').value='';$('#q').value='';$('#res').innerHTML='';$('#pendHint').textContent='Pick a result, or just tap the map to place the pin.';
+    map.removeLayer(pend.marker);pend=null;$('#name').value='';$('#q').value='';$('#res').innerHTML='';$('#pendHint').textContent='Tap the spot on the map, or search the address above.';
     render();openDetail(c.id);toast('Cafe added ♥');
-  }catch(err){toast(err.message||'Could not save')}
+  }catch(err){toast(/permission|denied|policy|row-level/i.test(err.message||'')?'Supabase blocked this. Re-run supabase.sql in the SQL Editor.':(err.message||'Could not save'))}
 };
 
 /* start */
