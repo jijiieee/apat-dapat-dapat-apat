@@ -74,6 +74,9 @@ input[type=text]:focus{border-color:var(--p4)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .close{position:absolute;top:12px;right:14px}
 .dh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.hb{display:flex;align-items:center;gap:8px;flex:none}
+.ic{width:34px;height:34px;border:0;border-radius:50%;background:var(--p2);color:var(--p6);display:grid;place-items:center;cursor:pointer}
+.ic.on{background:var(--p5);color:#fff}
 .dh h2{min-width:0;overflow-wrap:anywhere;line-height:1.2;margin-top:4px}
 .btn.sm{flex:none;padding:7px 16px;font-size:14px}
 
@@ -244,12 +247,12 @@ function closeDetail(){openId=null;sel=null;$('#detail').classList.remove('open'
 function renderDetail(){
   const c=cafes.find(x=>x.id===openId);if(!c){closeDetail();return}
   const v=c.status==='visited',ps=photos.filter(p=>p.cafe_id===c.id);
-  $('#detail').innerHTML=`<div class="dh"><h2>${esc(c.name)}</h2><button class="btn sm" data-a="close">Close</button></div>
+  $('#detail').innerHTML=`<div class="dh"><h2>${esc(c.name)}</h2><div class="hb">${v&&ps.length?`<button class="ic${sel?' on':''}" data-a="sel" aria-label="Edit photos"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.83 2.83 0 114 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></button>`:''}<button class="btn sm" data-a="close">Close</button></div></div>
     <p class="hint">${esc(c.address||'')}</p>
     <p class="hint">${v?'We went here':'On our to-visit list'}</p>
     ${v?`<div class="photos${sel?' sel':''}">${ps.slice().reverse().map((p,i)=>`<div class="pt${sel&&sel.has(p.id)?' on':''}" data-ph="${i}" data-pid="${p.id}"><img src="${esc(p.url)}" alt="" loading="lazy"></div>`).join('')}</div>${ps.length?'':'<p class="hint">No photos yet. Add the first one!</p>'}`:''}
     <div class="actions">
-      ${sel?`<button class="btn main" data-a="delsel"${sel.size?'':' disabled'}>Delete selected (${sel.size})</button><button class="btn" data-a="sel">Cancel</button>`:`${v?`<label class="btn main">Add photos<input type="file" id="pf" accept="image/*" multiple hidden></label>`:`<button class="btn main" data-a="went">We went here</button>`}${v&&ps.length?`<button class="btn" data-a="sel">Select</button>`:''}<button class="btn danger" data-a="del">Delete cafe</button>`}</div>`;
+      ${sel?`<button class="btn main" data-a="delsel"${sel.size?'':' disabled'}>Delete selected (${sel.size})</button><button class="btn" data-a="sel">Cancel</button>`:`${v?`<label class="btn main">Add photos<input type="file" id="pf" accept="image/*" multiple hidden></label>`:`<button class="btn main" data-a="went">We went here</button>`}<button class="btn danger" data-a="del">Delete cafe</button>`}</div>`;
 }
 let lbItems=[];
 function cafePhotos(){return photos.filter(p=>p.cafe_id===openId).reverse()}
