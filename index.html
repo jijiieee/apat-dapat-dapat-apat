@@ -63,6 +63,12 @@ input[type=text]:focus{border-color:var(--p4)}
 #lbs::-webkit-scrollbar{display:none}
 #lbs img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
 .nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;border-radius:50%;background:var(--p5);color:#fff;font-size:28px;line-height:1;cursor:pointer;box-shadow:var(--sh)}
+#lbd{position:absolute;top:12px;left:14px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.pt{position:relative}
+.photos.sel .pt::after{content:"";position:absolute;top:7px;right:7px;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.7);border:2px solid #fff;box-shadow:0 1px 4px rgba(201,58,120,.3)}
+.photos.sel .pt.on::after{background:var(--p5)}
+.photos.sel .pt.on img{opacity:.6}
 #lbp{left:12px}#lbn{right:12px}
 #lbc{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-weight:800;color:var(--p5)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -140,7 +146,7 @@ input[type=text]:focus{border-color:var(--p4)}
 </section>
 
 <section id="detail" class="sheet"></section>
-<div id="lb"><button class="btn close" id="lbx">Close</button><div id="lbs"></div><button class="nav" id="lbp" aria-label="Previous"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="nav" id="lbn" aria-label="Next"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><div id="lbc"></div></div>
+<div id="lb"><button class="btn close" id="lbx">Close</button><button class="btn danger" id="lbd">Delete photo</button><div id="lbs"></div><button class="nav" id="lbp" aria-label="Previous"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="nav" id="lbn" aria-label="Next"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><div id="lbc"></div></div>
 <div id="toast"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -188,6 +194,12 @@ const store={
       const {error}=await sb.from('cafes').delete().eq('id',id);if(error)throw error}
     cafes=cafes.filter(c=>c.id!==id);photos=photos.filter(p=>p.cafe_id!==id);this.save();
   },
+  async delPhotos(ids){
+    if(sb){const paths=photos.filter(p=>ids.includes(p.id)).map(p=>p.path).filter(Boolean);
+      const {error}=await sb.from('photos').delete().in('id',ids);if(error)throw error;
+      if(paths.length)await sb.storage.from('cafe-photos').remove(paths)}
+    photos=photos.filter(p=>!ids.includes(p.id));this.save();
+  },
   async addPhoto(id,file){
     const blob=await shrink(file);
     if(sb){const path=`${id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
@@ -205,7 +217,7 @@ L.control.zoom({position:'bottomleft'}).addTo(map);
 if(location.protocol==='file:')L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(map);
 else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 const layer=L.layerGroup().addTo(map);
-let openId=null,tab='visited',pend=null,found=[];
+let openId=null,tab='visited',pend=null,found=[],sel=null;
 
 function render(){
   layer.clearLayers();
@@ -225,38 +237,48 @@ function renderList(){
   $('#list').innerHTML=l.length?l.map(c=>`<button class="item" data-id="${c.id}"><span>${esc(c.name)}</span><small>${photos.filter(p=>p.cafe_id===c.id).length} photos</small></button>`).join(''):`<p class="hint">Nothing here yet.</p>`;
 }
 function openDetail(id){
-  openId=id;closeAdd();renderDetail();$('#detail').classList.add('open');
+  openId=id;sel=null;closeAdd();renderDetail();$('#detail').classList.add('open');
   const c=cafes.find(x=>x.id===id);map.flyTo([c.lat,c.lng],Math.max(map.getZoom(),16),{duration:.8});
 }
-function closeDetail(){openId=null;$('#detail').classList.remove('open')}
+function closeDetail(){openId=null;sel=null;$('#detail').classList.remove('open')}
 function renderDetail(){
   const c=cafes.find(x=>x.id===openId);if(!c){closeDetail();return}
   const v=c.status==='visited',ps=photos.filter(p=>p.cafe_id===c.id);
   $('#detail').innerHTML=`<div class="dh"><h2>${esc(c.name)}</h2><button class="btn sm" data-a="close">Close</button></div>
     <p class="hint">${esc(c.address||'')}</p>
     <p class="hint">${v?'We went here':'On our to-visit list'}</p>
-    ${v?`<div class="photos">${ps.slice().reverse().map((p,i)=>`<img src="${esc(p.url)}" data-ph="${i}" alt="" loading="lazy">`).join('')}</div>${ps.length?'':'<p class="hint">No photos yet. Add the first one!</p>'}`:''}
+    ${v?`<div class="photos${sel?' sel':''}">${ps.slice().reverse().map((p,i)=>`<div class="pt${sel&&sel.has(p.id)?' on':''}" data-ph="${i}" data-pid="${p.id}"><img src="${esc(p.url)}" alt="" loading="lazy"></div>`).join('')}</div>${ps.length?'':'<p class="hint">No photos yet. Add the first one!</p>'}`:''}
     <div class="actions">
-      ${v?`<label class="btn main">Add photos<input type="file" id="pf" accept="image/*" multiple hidden></label>`:`<button class="btn main" data-a="went">We went here</button>`}
-      <button class="btn danger" data-a="del">Delete</button></div>`;
+      ${sel?`<button class="btn main" data-a="delsel"${sel.size?'':' disabled'}>Delete selected (${sel.size})</button><button class="btn" data-a="sel">Cancel</button>`:`${v?`<label class="btn main">Add photos<input type="file" id="pf" accept="image/*" multiple hidden></label>`:`<button class="btn main" data-a="went">We went here</button>`}${v&&ps.length?`<button class="btn" data-a="sel">Select</button>`:''}<button class="btn danger" data-a="del">Delete cafe</button>`}</div>`;
 }
-function openLB(list,i){
-  $('#lbs').innerHTML=list.map(u=>`<img src="${esc(u)}" alt="">`).join('');
+let lbItems=[];
+function cafePhotos(){return photos.filter(p=>p.cafe_id===openId).reverse()}
+function openLB(i){
+  lbItems=cafePhotos();
+  $('#lbs').innerHTML=lbItems.map(p=>`<img src="${esc(p.url)}" alt="">`).join('');
   $('#lb').classList.add('open');$('#lbs').scrollLeft=i*$('#lbs').clientWidth;lbCount();
-  $('#lbp').style.display=$('#lbn').style.display=list.length>1?'':'none';
+  $('#lbp').style.display=$('#lbn').style.display=lbItems.length>1?'':'none';
 }
 function lbCount(){const b=$('#lbs');$('#lbc').textContent=(Math.round(b.scrollLeft/b.clientWidth)+1)+' / '+b.children.length}
 $('#lbs').addEventListener('scroll',lbCount);
 $('#lbx').onclick=()=>$('#lb').classList.remove('open');
+$('#lbd').onclick=async()=>{
+  const b=$('#lbs'),i=Math.round(b.scrollLeft/b.clientWidth),it=lbItems[i];
+  if(!it||!confirm('Delete this photo?'))return;
+  try{await store.delPhotos([it.id]);render();const n=cafePhotos().length;if(n)openLB(Math.min(i,n-1));else $('#lb').classList.remove('open');toast('Photo deleted')}
+  catch(err){toast(err.message||'Could not delete')}
+};
 $('#lbp').onclick=()=>$('#lbs').scrollBy({left:-$('#lbs').clientWidth,behavior:'smooth'});
 $('#lbn').onclick=()=>$('#lbs').scrollBy({left:$('#lbs').clientWidth,behavior:'smooth'});
 document.addEventListener('keydown',e=>{if(!$('#lb').classList.contains('open'))return;if(e.key==='Escape')$('#lbx').click();if(e.key==='ArrowLeft')$('#lbp').click();if(e.key==='ArrowRight')$('#lbn').click()});
 $('#detail').addEventListener('click',async e=>{
   const ph=e.target.closest('[data-ph]');
-  if(ph){openLB(photos.filter(p=>p.cafe_id===openId).reverse().map(p=>p.url),+ph.dataset.ph);return}
+  if(ph){if(sel){const id=ph.dataset.pid;sel.has(id)?sel.delete(id):sel.add(id);renderDetail()}else openLB(+ph.dataset.ph);return}
   const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
   try{
     if(a==='close')closeDetail();
+    if(a==='sel'){sel=sel?null:new Set();renderDetail()}
+    if(a==='delsel'&&sel&&sel.size&&confirm(`Delete ${sel.size} photo${sel.size>1?'s':''}?`)){const n=sel.size;await store.delPhotos([...sel]);sel=null;render();toast(n+(n>1?' photos deleted':' photo deleted'))}
     if(a==='went'){await store.setVisited(openId);render();toast('Added to the trail')}
     if(a==='del'&&confirm('Delete this cafe and its photos?')){await store.delCafe(openId);closeDetail();render()}
   }catch(err){toast(err.message||'Something went wrong')}
