@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>apat dapat, dapat apat</title>
 <meta name="theme-color" content="#fff0f6">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23ec5f9a'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--p1:#fff5f9;--p2:#ffe0ec;--p3:#ffc2d9;--p4:#f78fb7;--p5:#ec5f9a;--p6:#c93a78;--txt:#b8336a;--sh:0 8px 28px rgba(236,95,154,.22)}
+:root{--p1:#fff5f9;--p2:#ffe0ec;--p3:#ffc2d9;--p4:#f78fb7;--p5:#ec5f9a;--p6:#c93a78;--txt:#b8336a;--sh:0 4px 16px rgba(236,95,154,.18)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font-family:Nunito,system-ui,sans-serif;color:var(--txt);background:#fff}
 button,input{font:inherit;color:inherit}
@@ -40,7 +40,7 @@ button,input{font:inherit;color:inherit}
 #detail.open{transform:none}
 @media(min-width:800px){#detail{left:16px;right:auto;top:76px;bottom:16px;width:360px;max-height:none;border-radius:28px;transform:translateX(-120%)}#detail.open{transform:none}}
 .sheet h2{margin:0 0 4px;font:600 22px Fredoka;color:var(--p5)}
-.sheet h3{margin:18px 0 8px;font-size:14px;color:var(--p4);text-transform:uppercase;letter-spacing:.08em}
+.sheet h3{margin:18px 0 8px;font-size:14px;color:var(--p4)}
 .hint{font-size:13px;color:var(--p4);margin:6px 0}
 .tabs{display:flex;gap:8px;margin-bottom:8px}
 .tabs .btn{flex:1;padding:8px}
@@ -72,11 +72,16 @@ input[type=text]:focus{border-color:var(--p4)}
 .pin{width:46px;height:46px;border-radius:50%;border:3px solid var(--p5);background:#fff;display:grid;place-items:center;box-shadow:var(--sh);position:relative;overflow:visible}
 .pin::after{content:"";position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);border:8px solid transparent;border-top-color:var(--p5);border-bottom:0}
 .pin img{position:absolute;inset:0;width:100%;height:100%;max-width:none;border-radius:50%;object-fit:cover}
+.ph{position:relative;width:58px;height:58px;isolation:isolate;filter:drop-shadow(0 3px 8px rgba(201,58,120,.25))}
+.ph img{width:100%;height:100%;max-width:none;object-fit:cover;border-radius:14px;display:block}
+.ph.multi::before,.ph.multi::after{content:"";position:absolute;inset:0;background:#fff;border-radius:14px;z-index:-1}
+.ph.multi::before{transform:rotate(-8deg)}.ph.multi::after{transform:rotate(6deg)}
 .cnt{position:absolute;top:-7px;right:-7px;z-index:2;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--p5);color:#fff;border:2px solid #fff;font:800 11px/16px Nunito;text-align:center}
-.pin span{font-size:20px;color:var(--p5)}
+.pin span{width:14px;height:14px;border-radius:50%;background:var(--p5)}
+.pin.w span{background:var(--p3)}
 .pin.w{border:3px dashed var(--p4);background:var(--p1)}
 .pin.w::after{border-top-color:var(--p4)}
-.pin.n{animation:bob 1s infinite;background:var(--p2)}
+.pin.n{background:var(--p2)}
 @keyframes bob{50%{transform:translateY(-6px)}}
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);z-index:2000;background:var(--p6);color:#fff;padding:10px 18px;border-radius:99px;font-weight:800;opacity:0;pointer-events:none;transition:.3s;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
@@ -130,7 +135,7 @@ input[type=text]:focus{border-color:var(--p4)}
 </section>
 
 <section id="detail" class="sheet"></section>
-<div id="lb"><button class="btn close" id="lbx">Close</button><div id="lbs"></div><button class="nav" id="lbp" aria-label="Previous">‹</button><button class="nav" id="lbn" aria-label="Next">›</button><div id="lbc"></div></div>
+<div id="lb"><button class="btn close" id="lbx">Close</button><div id="lbs"></div><button class="nav" id="lbp" aria-label="Previous"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="nav" id="lbn" aria-label="Next"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><div id="lbc"></div></div>
 <div id="toast"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -203,14 +208,16 @@ function render(){
   if(vis.length>1)L.polyline(vis.map(c=>[c.lat,c.lng]),{color:'#ec5f9a',weight:4,dashArray:'2 10',lineCap:'round'}).addTo(layer);
   cafes.forEach(c=>{
     const v=c.status==='visited',cp=photos.filter(p=>p.cafe_id===c.id),ph=cp[cp.length-1];
-    const html=`<div class="pin ${v?'v':'w'}">${v&&ph?`<img src="${esc(ph.url)}" alt="">`:`<span>${v?'♥':'☕'}</span>`}${cp.length>1?`<b class="cnt">${cp.length}</b>`:''}</div>`;
-    L.marker([c.lat,c.lng],{icon:L.divIcon({html,className:'',iconSize:[46,57],iconAnchor:[23,57]})}).on('click',()=>openDetail(c.id)).addTo(layer);
+    const badge=cp.length>1?`<b class="cnt">${cp.length}</b>`:'';
+    const photo=v&&ph;
+    const html=photo?`<div class="ph${cp.length>1?' multi':''}"><img src="${esc(ph.url)}" alt="">${badge}</div>`:`<div class="pin ${v?'v':'w'}"><span></span></div>`;
+    L.marker([c.lat,c.lng],{icon:L.divIcon({html,className:'',iconSize:photo?[58,58]:[46,57],iconAnchor:photo?[29,29]:[23,57]})}).on('click',()=>openDetail(c.id)).addTo(layer);
   });
   renderList();if(openId)renderDetail();
 }
 function renderList(){
   const l=cafes.filter(c=>c.status===tab);
-  $('#list').innerHTML=l.length?l.map(c=>`<button class="item" data-id="${c.id}"><span>${esc(c.name)}</span><small>${photos.filter(p=>p.cafe_id===c.id).length} 📷</small></button>`).join(''):`<p class="hint">Nothing here yet.</p>`;
+  $('#list').innerHTML=l.length?l.map(c=>`<button class="item" data-id="${c.id}"><span>${esc(c.name)}</span><small>${photos.filter(p=>p.cafe_id===c.id).length} photos</small></button>`).join(''):`<p class="hint">Nothing here yet.</p>`;
 }
 function openDetail(id){
   openId=id;closeAdd();renderDetail();$('#detail').classList.add('open');
@@ -222,7 +229,7 @@ function renderDetail(){
   const v=c.status==='visited',ps=photos.filter(p=>p.cafe_id===c.id);
   $('#detail').innerHTML=`<button class="btn close" data-a="close">Close</button>
     <h2>${esc(c.name)}</h2><p class="hint">${esc(c.address||'')}</p>
-    <p class="hint">${v?'✓ We went here':'On our to-visit list'}</p>
+    <p class="hint">${v?'We went here':'On our to-visit list'}</p>
     ${v?`<div class="photos">${ps.slice().reverse().map((p,i)=>`<img src="${esc(p.url)}" data-ph="${i}" alt="" loading="lazy">`).join('')}</div>${ps.length?'':'<p class="hint">No photos yet. Add the first one!</p>'}`:''}
     <div class="actions">
       ${v?`<label class="btn main">Add photos<input type="file" id="pf" accept="image/*" multiple hidden></label>`:`<button class="btn main" data-a="went">We went here</button>`}
@@ -245,14 +252,14 @@ $('#detail').addEventListener('click',async e=>{
   const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
   try{
     if(a==='close')closeDetail();
-    if(a==='went'){await store.setVisited(openId);render();toast('Added to the trail ♥')}
+    if(a==='went'){await store.setVisited(openId);render();toast('Added to the trail')}
     if(a==='del'&&confirm('Delete this cafe and its photos?')){await store.delCafe(openId);closeDetail();render()}
   }catch(err){toast(err.message||'Something went wrong')}
 });
 $('#detail').addEventListener('change',async e=>{
   if(e.target.id!=='pf')return;
   const fs=[...e.target.files];toast('Uploading…');
-  try{for(const f of fs)await store.addPhoto(openId,f);render();toast('Photos added ♥')}catch(err){toast(err.message||'Upload failed')}
+  try{for(const f of fs)await store.addPhoto(openId,f);render();toast('Photos added')}catch(err){toast(err.message||'Upload failed')}
 });
 
 /* add sheet */
@@ -264,9 +271,9 @@ $('#list').onclick=e=>{const i=e.target.closest('.item');if(i)openDetail(i.datas
 
 function setPending(lat,lng,address){
   if(pend?.marker)map.removeLayer(pend.marker);
-  const m=L.marker([lat,lng],{icon:L.divIcon({html:'<div class="pin n"><span>♥</span></div>',className:'',iconSize:[46,57],iconAnchor:[23,57]})}).addTo(map);
+  const m=L.marker([lat,lng],{icon:L.divIcon({html:'<div class="pin n"><span></span></div>',className:'',iconSize:[46,57],iconAnchor:[23,57]})}).addTo(map);
   pend={lat,lng,address:address||'',marker:m};
-  $('#pendHint').textContent='📍 Pin placed'+(address?': '+address:'. Tap elsewhere to move it.');
+  $('#pendHint').textContent='Pin placed'+(address?': '+address:'. Tap elsewhere to move it.');
 }
 async function search(){
   const q=$('#q').value.trim();if(!q)return;
@@ -288,16 +295,16 @@ async function placeFromClick(ll){
   if(!$('#add').classList.contains('open'))openAdd();
   setPending(ll.lat,ll.lng,'');
   setTimeout(()=>{const h=$('#add').offsetHeight,y=map.latLngToContainerPoint(ll).y,t=h+(innerHeight-h)/2;if(y<h+40)map.panBy([0,y-t])},380);
-  $('#pendHint').textContent='📍 Pin placed. Looking up the address…';
+  $('#pendHint').textContent='Pin placed. Looking up the address…';
   try{
     const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${ll.lat}&lon=${ll.lng}`);
     const d=await r.json();
     if(pend&&pend.lat===ll.lat&&pend.lng===ll.lng){
-      if(d.display_name){pend.address=d.display_name;$('#pendHint').textContent='📍 Pin placed: '+d.display_name}
-      else $('#pendHint').textContent='📍 Pin placed. Type the cafe name, then Add to map.';
+      if(d.display_name){pend.address=d.display_name;$('#pendHint').textContent='Pin placed: '+d.display_name}
+      else $('#pendHint').textContent='Pin placed. Type the cafe name, then Add to map.';
       if(!$('#name').value.trim()&&d.name&&d.category==='amenity')$('#name').value=d.name;
     }
-  }catch{if(pend)$('#pendHint').textContent='📍 Pin placed. Type the cafe name, then Add to map.'}
+  }catch{if(pend)$('#pendHint').textContent='Pin placed. Type the cafe name, then Add to map.'}
 }
 map.on('click',e=>{
   if($('#detail').classList.contains('open')&&!$('#add').classList.contains('open')){closeDetail();return}
@@ -311,7 +318,7 @@ $('#save').onclick=async()=>{
   try{
     const c=await store.addCafe({name,address:pend.address||null,lat:pend.lat,lng:pend.lng,status,visited_at:status==='visited'?new Date().toISOString():null});
     map.removeLayer(pend.marker);pend=null;$('#name').value='';$('#q').value='';$('#res').innerHTML='';$('#pendHint').textContent='Tap the spot on the map, or search the address above.';
-    render();openDetail(c.id);toast('Cafe added ♥');
+    render();openDetail(c.id);toast('Cafe added');
   }catch(err){toast(/permission|denied|policy|row-level/i.test(err.message||'')?'Supabase blocked this. Re-run supabase.sql in the SQL Editor.':(err.message||'Could not save'))}
 };
 
