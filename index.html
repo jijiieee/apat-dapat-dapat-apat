@@ -67,6 +67,9 @@ input[type=text]:focus{border-color:var(--p4)}
 #lbc{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-weight:800;color:var(--p5)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .close{position:absolute;top:12px;right:14px}
+.dh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.dh h2{min-width:0;overflow-wrap:anywhere;line-height:1.2;margin-top:4px}
+.btn.sm{flex:none;padding:7px 16px;font-size:14px}
 
 /* pins */
 .pin{width:46px;height:46px;border-radius:50%;border:3px solid var(--p5);background:#fff;display:grid;place-items:center;box-shadow:var(--sh);position:relative;overflow:visible}
@@ -229,8 +232,8 @@ function closeDetail(){openId=null;$('#detail').classList.remove('open')}
 function renderDetail(){
   const c=cafes.find(x=>x.id===openId);if(!c){closeDetail();return}
   const v=c.status==='visited',ps=photos.filter(p=>p.cafe_id===c.id);
-  $('#detail').innerHTML=`<button class="btn close" data-a="close">Close</button>
-    <h2>${esc(c.name)}</h2><p class="hint">${esc(c.address||'')}</p>
+  $('#detail').innerHTML=`<div class="dh"><h2>${esc(c.name)}</h2><button class="btn sm" data-a="close">Close</button></div>
+    <p class="hint">${esc(c.address||'')}</p>
     <p class="hint">${v?'We went here':'On our to-visit list'}</p>
     ${v?`<div class="photos">${ps.slice().reverse().map((p,i)=>`<img src="${esc(p.url)}" data-ph="${i}" alt="" loading="lazy">`).join('')}</div>${ps.length?'':'<p class="hint">No photos yet. Add the first one!</p>'}`:''}
     <div class="actions">
