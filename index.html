@@ -72,10 +72,9 @@ input[type=text]:focus{border-color:var(--p4)}
 .pin{width:46px;height:46px;border-radius:50%;border:3px solid var(--p5);background:#fff;display:grid;place-items:center;box-shadow:var(--sh);position:relative;overflow:visible}
 .pin::after{content:"";position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);border:8px solid transparent;border-top-color:var(--p5);border-bottom:0}
 .pin img{position:absolute;inset:0;width:100%;height:100%;max-width:none;border-radius:50%;object-fit:cover}
-.ph{position:relative;width:58px;height:58px;isolation:isolate;filter:drop-shadow(0 3px 8px rgba(201,58,120,.25))}
-.ph img{width:100%;height:100%;max-width:none;object-fit:cover;border-radius:14px;display:block}
-.ph.multi::before,.ph.multi::after{content:"";position:absolute;inset:0;background:#fff;border-radius:14px;z-index:-1}
-.ph.multi::before{transform:rotate(-8deg)}.ph.multi::after{transform:rotate(6deg)}
+.ph{position:relative;width:50px;height:66px;filter:drop-shadow(0 3px 8px rgba(201,58,120,.25))}
+.ph img{width:50px;height:66px;max-width:none;object-fit:cover;border-radius:12px;display:block}
+.ph::after{content:"";position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);border:8px solid transparent;border-top-color:var(--p5);border-bottom:0}
 .cnt{position:absolute;top:-7px;right:-7px;z-index:2;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--p5);color:#fff;border:2px solid #fff;font:800 11px/16px Nunito;text-align:center}
 .pin span{width:14px;height:14px;border-radius:50%;background:var(--p5)}
 .pin.w span{background:var(--p3)}
@@ -211,7 +210,7 @@ function render(){
     const badge=cp.length>1?`<b class="cnt">${cp.length}</b>`:'';
     const photo=v&&ph;
     const html=photo?`<div class="ph${cp.length>1?' multi':''}"><img src="${esc(ph.url)}" alt="">${badge}</div>`:`<div class="pin ${v?'v':'w'}"><span></span></div>`;
-    L.marker([c.lat,c.lng],{icon:L.divIcon({html,className:'',iconSize:photo?[58,58]:[46,57],iconAnchor:photo?[29,29]:[23,57]})}).on('click',()=>openDetail(c.id)).addTo(layer);
+    L.marker([c.lat,c.lng],{icon:L.divIcon({html,className:'',iconSize:photo?[50,76]:[46,57],iconAnchor:photo?[25,76]:[23,57]})}).on('click',()=>openDetail(c.id)).addTo(layer);
   });
   renderList();if(openId)renderDetail();
 }
